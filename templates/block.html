@@ -1,0 +1,107 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Block Detail - SOPCOS EXPLORER</title>
+    <link rel="stylesheet" href="/assets/css/style.css">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;700&family=JetBrains+Mono&display=swap" rel="stylesheet">
+</head>
+<body>
+    <nav>
+        <div class="container" style="display: flex; justify-content: space-between; align-items: center;">
+            <div style="display: flex; align-items: center; gap: 2rem;">
+                <h1><a href="/" style="text-decoration: none; color: inherit;">SOPCOS <span class="accent">EXPLORER</span></a></h1>
+                <div class="nav-links">
+                    <a href="/wallet" class="nav-link">💼 Wallet</a>
+                </div>
+            </div>
+            <div class="status">
+                <span class="status-indicator {{ if eq .NodeStatus "Online" }}online{{ else }}offline{{ end }}"></span>
+                Mainnet <span class="{{ if eq .NodeStatus "Online" }}text-success{{ else }}text-danger{{ end }}">{{ .NodeStatus }}</span>
+            </div>
+        </div>
+    </nav>
+
+    <div class="container">
+        {{ if .Error }}
+        <div class="card border-danger text-danger">
+            <h2>Error</h2>
+            <p>{{ .Error }}</p>
+        </div>
+        {{ else if .BlockDetail }}
+        <div class="card">
+            <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 1rem;">
+                <h2>Block #{{ .BlockDetail.Height }}</h2>
+                <div class="nav-buttons">
+                    {{ if gt .BlockDetail.Height 0 }}
+                    <a href="/block?height={{ .PrevHeight }}" class="btn btn-secondary" style="padding: 0.5rem 1rem; font-size: 0.9rem;">← Previous</a>
+                    {{ end }}
+                    
+                    {{ if lt .BlockDetail.Height .LatestHeight }}
+                    <a href="/block?height={{ .NextHeight }}" class="btn btn-secondary" style="padding: 0.5rem 1rem; font-size: 0.9rem;">Next →</a>
+                    {{ end }}
+                </div>
+            </div>
+            
+            <div class="detail-grid">
+                <div><strong>Hash:</strong> <span class="hash">{{ .BlockDetail.Hash }}</span></div>
+                <div><strong>Parent Hash:</strong> <span class="hash">{{ if .BlockDetail.PrevBlockHash }}{{ .BlockDetail.PrevBlockHash }}{{ else }}Genesis{{ end }}</span></div>
+                <div><strong>Validator:</strong> <span style="display: inline-block; max-width: 300px; vertical-align: bottom; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;" title="{{ if .BlockDetail.Validator }}{{ .BlockDetail.Validator }}{{ end }}">{{ if .BlockDetail.Validator }}{{ .BlockDetail.Validator }}{{ else }}Unknown{{ end }}</span></div>
+                <div><strong>Timestamp:</strong> <span class="format-time">{{ .BlockDetail.Timestamp }}</span></div>
+                <div><strong>Transactions:</strong> {{ len .BlockDetail.Transactions }}</div>
+            </div>
+        </div>
+
+        <div class="card">
+            <h2>Transactions</h2>
+            <table>
+                <thead>
+                    <tr>
+                        <th>TX Hash</th>
+                        <th>Type</th>
+                        <th>From</th>
+                        <th>Fee</th>
+                        <th>Status</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {{ range .BlockDetail.Transactions }}
+                    <tr>
+                        <td class="hash"><a href="/tx?hash={{ .ID }}">{{ .ID }}</a></td>
+                        <td>
+                            {{ .TypeString }}
+                        </td>
+                        <td>{{ .From }}</td>
+                        <td>{{ .Fee }}</td>
+                        <td>{{ .Status }}</td>
+                    </tr>
+                    {{ else }}
+                    <tr>
+                        <td colspan="5" style="text-align:center;">No transactions in this block.</td>
+                    </tr>
+                    {{ end }}
+                </tbody>
+            </table>
+        </div>
+        {{ else }}
+        <div class="card">
+            <h2>Block Not Found</h2>
+        </div>
+        {{ end }}
+    </div>
+    <script>
+        document.addEventListener("DOMContentLoaded", function() {
+            document.querySelectorAll('.format-time').forEach(function(el) {
+                const unixTime = parseInt(el.innerText);
+                if (!isNaN(unixTime)) {
+                    const date = new Date(unixTime * 1000); 
+                    el.innerText = date.toLocaleString();
+                }
+            });
+        });
+    </script>
+</body>
+</html>

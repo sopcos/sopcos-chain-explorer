@@ -1,0 +1,362 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Web Wallet - SOPCOS EXPLORER</title>
+    <link rel="stylesheet" href="/assets/css/style.css">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;700&family=JetBrains+Mono&display=swap" rel="stylesheet">
+    <style>
+        /* Wallet Specific Styles */
+        .wallet-grid {
+            display: grid;
+            grid-template-columns: 2fr 1fr;
+            gap: 2rem;
+        }
+
+        .form-group {
+            margin-bottom: 1.5rem;
+        }
+
+        .form-label {
+            display: block;
+            margin-bottom: 0.5rem;
+            color: var(--text-secondary);
+            font-weight: 600;
+            font-size: 0.9rem;
+        }
+
+        .form-control {
+            width: 100%;
+            padding: 0.75rem 1rem;
+            background-color: var(--bg-dark);
+            border: 1px solid var(--border-color);
+            border-radius: 0.5rem;
+            color: var(--text-primary);
+            font-family: var(--font-mono);
+            font-size: 1rem;
+            transition: border-color 0.2s, box-shadow 0.2s;
+        }
+
+        .form-control:focus {
+            outline: none;
+            border-color: var(--accent-color);
+            box-shadow: 0 0 0 2px rgba(59, 130, 246, 0.2);
+        }
+
+        .input-group {
+            position: relative;
+        }
+
+        .toggle-password {
+            position: absolute;
+            right: 1rem;
+            top: 50%;
+            transform: translateY(-50%);
+            background: none;
+            border: none;
+            color: var(--text-secondary);
+            cursor: pointer;
+            font-size: 0.85rem;
+            font-weight: 600;
+        }
+
+        .toggle-password:hover {
+            color: var(--accent-color);
+        }
+
+        .btn {
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            padding: 0.875rem 1.5rem;
+            border-radius: 0.5rem;
+            font-weight: 700;
+            cursor: pointer;
+            transition: opacity 0.2s;
+            border: none;
+            font-family: var(--font-sans);
+            width: 100%;
+            font-size: 1rem;
+        }
+
+        .btn-primary {
+            background-color: var(--success-color);
+            color: white;
+        }
+
+        .btn-secondary {
+            background-color: var(--bg-dark);
+            border: 1px solid var(--border-color);
+            color: var(--text-primary);
+        }
+
+        .btn:hover {
+            opacity: 0.9;
+        }
+
+        @media (max-width: 768px) {
+            .wallet-grid {
+                grid-template-columns: 1fr;
+            }
+        }
+    </style>
+</head>
+<body>
+    <nav>
+        <div class="container" style="display: flex; justify-content: space-between; align-items: center;">
+            <div style="display: flex; align-items: center; gap: 2rem;">
+                <h1><a href="/" style="text-decoration: none; color: inherit;">SOPCOS <span class="accent">EXPLORER</span></a></h1>
+                <div class="nav-links">
+                    <a href="/wallet" class="nav-link">💼 Wallet</a>
+                </div>
+            </div>
+            <div class="status">
+                <span class="status-indicator {{ if eq .NodeStatus "Online" }}online{{ else }}offline{{ end }}"></span>
+                Mainnet <span class="{{ if eq .NodeStatus "Online" }}text-success{{ else }}text-danger{{ end }}">{{ .NodeStatus }}</span>
+            </div>
+        </div>
+    </nav>
+
+    <div class="container">
+        <!-- Success Message Placeholder (Toggled by JS) -->
+        <div id="success-alert" class="card border-success" style="display: none; background: rgba(16, 185, 129, 0.1);">
+            <div style="display: flex; align-items: center; gap: 1rem;">
+                <div style="font-size: 1.5rem;">✅</div>
+                <div>
+                    <h3 style="color: var(--success-color); margin-bottom: 0.25rem; font-size: 1.1rem;">Transaction Broadcasted!</h3>
+                    <p style="color: var(--text-secondary); font-size: 0.9rem;">Your transaction has been successfully sent to the network.</p>
+                </div>
+            </div>
+        </div>
+
+        <div class="wallet-grid">
+            <!-- Transfer Operations Card -->
+            <div class="card">
+                <div class="card-header">
+                    <h2 class="card-title">Send SOPC</h2>
+                </div>
+                <form action="/wallet/send" method="POST">
+                    <div class="form-group">
+                        <div style="display: flex; justify-content: space-between; align-items: center;">
+                            <label class="form-label">Sender ID</label>
+                            <span id="balance-display" class="status-badge" style="display: none; font-size: 0.8rem;"></span>
+                        </div>
+                        <input type="number" id="sender_id" name="sender_id" class="form-control" placeholder="e.g., 1" required>
+                    </div>
+
+                    <div class="form-group">
+                        <label class="form-label">Private Key</label>
+                        <div class="input-group">
+                            <input type="password" id="private-key" name="private_key" class="form-control" placeholder="Enter your Hex Private Key" required>
+                            <button type="button" class="toggle-password" onclick="togglePrivateKey()">Show</button>
+                        </div>
+                        <div style="margin-top: 0.5rem; text-align: right;">
+                            <button type="button" onclick="clearCredentials()" style="background: none; border: none; color: var(--text-secondary); font-size: 0.8rem; cursor: pointer; text-decoration: underline;">Forget Saved Credentials</button>
+                        </div>
+                    </div>
+
+                    <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 1rem;">
+                        <div class="form-group">
+                            <label class="form-label">Receiver ID</label>
+                            <input type="number" name="receiver_id" class="form-control" placeholder="e.g., 2" required>
+                        </div>
+                        <div class="form-group">
+                            <label class="form-label">Amount (SOPC)</label>
+                            <input type="number" name="amount" class="form-control" placeholder="0.00" step="0.000001" required>
+                        </div>
+                    </div>
+
+                    <button type="submit" class="btn btn-primary">
+                        Sign & Send Transaction ➔
+                    </button>
+                </form>
+            </div>
+
+            <!-- Quick Tools Card -->
+            <div class="card" style="height: fit-content;">
+                <div class="card-header">
+                    <h2 class="card-title">Quick Tools</h2>
+                </div>
+                <p style="color: var(--text-secondary); margin-bottom: 1.5rem; font-size: 0.9rem; line-height: 1.5;">
+                    Need a new identity? Generate a fresh key pair for testing purposes.
+                </p>
+                <button class="btn btn-secondary" onclick="generateWallet()">
+                    Generate New Wallet
+                </button>
+                
+                <!-- Hidden Output for Generated Wallet -->
+                <div id="generated-output" style="display: none; margin-top: 1.5rem; padding-top: 1.5rem; border-top: 1px solid var(--border-color);">
+                    <div class="alert alert-warning" style="background: rgba(245, 158, 11, 0.1); color: #f59e0b; padding: 1rem; border-radius: 0.5rem; margin-bottom: 1rem;">
+                        <strong>⚠️ Save these keys!</strong> They cannot be recovered if lost.
+                    </div>
+                    <div class="form-group">
+                        <label class="form-label">New Private Key</label>
+                        <div id="new-priv-key" class="form-control" style="font-size: 0.8rem; word-break: break-all; background-color: rgba(0,0,0,0.2); user-select: all;"></div>
+                    </div>
+                    <div class="form-group">
+                        <label class="form-label">New Public Key</label>
+                        <div id="new-pub-key" class="form-control" style="font-size: 0.8rem; word-break: break-all; background-color: rgba(0,0,0,0.2); user-select: all;"></div>
+                    </div>
+                    <div id="wallet-creation-status" style="margin-top: 1rem; font-size: 0.9rem; color: var(--success-color);"></div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // Check for success query param
+        const urlParams = new URLSearchParams(window.location.search);
+        if (urlParams.get('success') === 'true') {
+            document.getElementById('success-alert').style.display = 'block';
+            // Clean URL
+            window.history.replaceState({}, document.title, window.location.pathname);
+        }
+
+        // LocalStorage Logic
+        document.addEventListener('DOMContentLoaded', () => {
+            const savedSenderId = localStorage.getItem('sopcos_sender_id');
+            const savedPrivKey = localStorage.getItem('sopcos_priv_key');
+
+            if (savedSenderId) {
+                document.getElementById('sender_id').value = savedSenderId;
+                fetchBalance(savedSenderId);
+            }
+            if (savedPrivKey) document.getElementById('private-key').value = savedPrivKey;
+
+            // Save on input
+            document.getElementById('sender_id').addEventListener('input', (e) => {
+                localStorage.setItem('sopcos_sender_id', e.target.value);
+                fetchBalance(e.target.value);
+            });
+            document.getElementById('private-key').addEventListener('input', (e) => {
+                localStorage.setItem('sopcos_priv_key', e.target.value);
+            });
+        });
+
+        let currentBalance = 0;
+        let balanceTimeout;
+        function fetchBalance(accountId) {
+            const display = document.getElementById('balance-display');
+            if (!accountId) {
+                display.style.display = 'none';
+                return;
+            }
+
+            // Debounce to prevent spamming requests while typing
+            clearTimeout(balanceTimeout);
+            
+            display.style.display = 'inline-flex';
+            display.className = 'status-badge status-pending';
+            display.textContent = 'Fetching...';
+
+            balanceTimeout = setTimeout(() => {
+                fetch(`/wallet/balance?id=${accountId}`)
+                    .then(res => {
+                        if (!res.ok) throw new Error('Failed');
+                        return res.json();
+                    })
+                    .then(data => {
+                        const balance = data.balance / 1000000;
+                        currentBalance = balance;
+                        display.className = 'status-badge status-success';
+                        display.textContent = `${balance.toFixed(6)} SOPC`;
+                    })
+                    .catch(err => {
+                        currentBalance = 0;
+                        display.className = 'status-badge status-failed';
+                        display.textContent = 'Not Found';
+                    });
+            }, 300);
+        }
+
+        function clearCredentials() {
+            if (confirm('Are you sure you want to clear your saved Sender ID and Private Key from this browser?')) {
+                localStorage.removeItem('sopcos_sender_id');
+                localStorage.removeItem('sopcos_priv_key');
+                document.getElementById('sender_id').value = '';
+                document.getElementById('private-key').value = '';
+                document.getElementById('balance-display').style.display = 'none';
+            }
+        }
+
+        function togglePrivateKey() {
+            const input = document.getElementById('private-key');
+            const btn = document.querySelector('.toggle-password');
+            if (input.type === 'password') {
+                input.type = 'text';
+                btn.textContent = 'Hide';
+            } else {
+                input.type = 'password';
+                btn.textContent = 'Show';
+            }
+        }
+
+        function generateWallet() {
+            const btn = document.querySelector('button[onclick="generateWallet()"]');
+            const output = document.getElementById('generated-output');
+            
+            btn.disabled = true;
+            btn.textContent = "Generating & Registering...";
+            output.style.display = 'none';
+
+            fetch('/wallet/create', { method: 'POST' })
+                .then(res => res.json())
+                .then(data => {
+                    if (data.error) throw new Error(data.error);
+                    
+                    // Update UI
+                    document.getElementById('new-priv-key').textContent = data.private_key;
+                    document.getElementById('new-pub-key').textContent = data.public_key;
+                    
+                    document.getElementById('wallet-creation-status').innerHTML = `
+                        <div style="margin-top: 1rem;">
+                            <p style="color: var(--success-color); margin-bottom: 0.5rem;">✅ Account creation transaction sent.</p>
+                            <p style="font-size: 0.9rem; color: var(--text-secondary); margin-bottom: 1rem;">Links open in new tabs so you don't lose your keys.</p>
+                            <div style="display: flex; gap: 1rem; flex-direction: column;">
+                                <a href="/tx?hash=${data.tx_id}" target="_blank" class="btn btn-info" style="background-color: #3b82f6; color: white;">View Transaction Status (Opens in new tab)</a>
+                                <a href="/wallet/check-id?pubkey=${data.public_key}" target="_blank" class="btn btn-success" style="background-color: #10b981; color: white;">What is my account number? (Opens in new tab)</a>
+                            </div>
+                        </div>`;
+                    
+                    output.style.display = 'block';
+                    
+                    // Auto-fill
+                    document.getElementById('private-key').value = data.private_key;
+                    document.getElementById('sender_id').value = ''; // Clear ID
+                    localStorage.removeItem('sopcos_sender_id'); // Clear saved ID
+                    localStorage.setItem('sopcos_priv_key', data.private_key); // Save new key
+                    
+                    // Trigger input event to update local storage listeners if any
+                    document.getElementById('private-key').dispatchEvent(new Event('input'));
+                })
+                .catch(err => {
+                    alert("Error generating wallet: " + err.message);
+                })
+                .finally(() => {
+                    btn.disabled = false;
+                    btn.textContent = "Generate New Wallet";
+                });
+        }
+
+        // Form Validation
+        document.querySelector('form').addEventListener('submit', function(e) {
+            const amountInput = document.querySelector('input[name="amount"]');
+            const amount = parseFloat(amountInput.value);
+
+            if (isNaN(amount) || amount <= 0) {
+                e.preventDefault();
+                alert("Please enter a valid amount greater than 0.");
+                return;
+            }
+
+            if (amount > currentBalance) {
+                e.preventDefault();
+                alert(`Insufficient funds! You have ${currentBalance.toFixed(6)} SOPC available.`);
+            }
+        });
+    </script>
+</body>
+</html>

@@ -1,0 +1,150 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Account Profile - SOPCOS EXPLORER</title>
+    <link rel="stylesheet" href="/assets/css/style.css">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;700&family=JetBrains+Mono&display=swap" rel="stylesheet">
+</head>
+<body>
+    <nav>
+        <div class="container" style="display: flex; justify-content: space-between; align-items: center;">
+            <div style="display: flex; align-items: center; gap: 2rem;">
+                <h1><a href="/" style="text-decoration: none; color: inherit;">SOPCOS <span class="accent">EXPLORER</span></a></h1>
+                <div class="nav-links">
+                    <a href="/wallet" class="nav-link">💼 Wallet</a>
+                </div>
+            </div>
+            <div class="status">
+                <span class="status-indicator {{ if eq .NodeStatus "Online" }}online{{ else }}offline{{ end }}"></span>
+                Mainnet <span class="{{ if eq .NodeStatus "Online" }}text-success{{ else }}text-danger{{ end }}">{{ .NodeStatus }}</span>
+            </div>
+        </div>
+    </nav>
+
+    <div class="container">
+        {{ if .Error }}
+        <div class="card border-danger text-danger">
+            <h2>Error</h2>
+            <p>{{ .Error }}</p>
+        </div>
+        {{ else if .Account }}
+        <div class="card">
+            <div class="card-header">
+                <h2 class="card-title">Account Profile</h2>
+            </div>
+            
+            <div style="display: flex; flex-direction: column; gap: 2rem;">
+                <!-- Top Section: ID and Balance -->
+                <div style="display: flex; justify-content: space-between; align-items: flex-start; flex-wrap: wrap; gap: 1rem;">
+                    <div>
+                        <div style="font-size: 0.875rem; color: var(--text-secondary); text-transform: uppercase; letter-spacing: 0.05em; margin-bottom: 0.5rem;">Account ID</div>
+                        <div style="font-size: 2.5rem; font-weight: 700; line-height: 1;">
+                            #{{ .Account.Info.ID }}
+                        </div>
+                        {{ if .Account.Info.Name }}
+                        <div style="font-size: 1.25rem; color: var(--text-secondary); margin-top: 0.5rem;">
+                            {{ .Account.Info.Name }}
+                        </div>
+                        {{ end }}
+                    </div>
+                    
+                    <div style="text-align: right; background: rgba(16, 185, 129, 0.05); padding: 1.5rem; border-radius: 1rem; border: 1px solid rgba(16, 185, 129, 0.2);">
+                        <div style="font-size: 0.875rem; color: var(--text-secondary); text-transform: uppercase; letter-spacing: 0.05em; margin-bottom: 0.5rem;">Total Balance</div>
+                        <div style="font-size: 2rem; font-weight: 700; color: var(--success-color); font-family: var(--font-mono);">
+                            {{ .Account.FormattedBalance }}
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Details Grid -->
+                <div class="detail-grid">
+                    <div>
+                        <strong>Nonce</strong>
+                        <div style="margin-top: 0.5rem;">
+                            <span class="status-badge" style="background-color: var(--bg-dark); border: 1px solid var(--border-color); color: var(--text-primary);">{{ .Account.Info.Nonce }}</span>
+                        </div>
+                    </div>
+                    <div style="grid-column: 1 / -1;">
+                        <strong>Public Key</strong>
+                        <div class="hash-mono" style="margin-top: 0.5rem; color: var(--text-secondary); word-break: break-all;">
+                            {{ .Account.Info.PublicKey }}
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Data Field -->
+                {{ if .Account.Info.Data }}
+                <div>
+                    <strong>Account Data</strong>
+                    <div style="margin-top: 0.5rem; background-color: var(--bg-dark); padding: 1rem; border-radius: 0.5rem; border: 1px solid var(--border-color);">
+                        <code style="font-family: var(--font-mono); color: var(--text-secondary); white-space: pre-wrap;">{{ .Account.Info.Data }}</code>
+                    </div>
+                </div>
+                {{ end }}
+
+                <!-- Action Buttons -->
+                <div style="display: flex; gap: 1rem; border-top: 1px solid var(--border-color); padding-top: 1.5rem;">
+                    <button style="background-color: var(--accent-color); color: white; border: none; padding: 0.75rem 1.5rem; border-radius: 0.5rem; font-weight: 600; cursor: pointer; font-family: var(--font-sans);">View History</button>
+                    <button style="background-color: transparent; color: var(--text-primary); border: 1px solid var(--border-color); padding: 0.75rem 1.5rem; border-radius: 0.5rem; font-weight: 600; cursor: pointer; font-family: var(--font-sans);">Assets</button>
+                </div>
+            </div>
+        </div>
+
+        <div class="card">
+            <h2>Transaction History</h2>
+            <div class="table-container">
+                <table>
+                    <thead>
+                        <tr>
+                            <th>Type</th>
+                            <th>Amount</th>
+                            <th>Counterparty</th>
+                            <th>TX ID</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {{ range .Account.Info.History }}
+                        <tr>
+                            <td>
+                                {{ if eq .Type "RECEIVED" }}
+                                    <span class="text-success" style="font-weight: 600;">↙ Received</span>
+                                {{ else }}
+                                    <span class="text-danger" style="font-weight: 600;">↗ Sent</span>
+                                {{ end }}
+                            </td>
+                            <td>
+                                {{ if eq .Type "RECEIVED" }}
+                                    <span class="text-success" style="font-weight: 700;">+ {{ .FormattedAmount }} SOPC</span>
+                                {{ else }}
+                                    <span class="text-danger" style="font-weight: 700;">- {{ .FormattedAmount }} SOPC</span>
+                                {{ end }}
+                            </td>
+                            <td>
+                                <a href="/account?id={{.Counterparty}}">
+                                    {{ if eq .Type "RECEIVED" }}From:{{ else }}To:{{ end }} Account {{ .Counterparty }}
+                                </a>
+                            </td>
+                            <td class="hash"><a href="/tx?hash={{ .Hash }}">{{ .Hash }}</a></td>
+                        </tr>
+                        {{ else }}
+                        <tr>
+                            <td colspan="4" style="text-align: center; color: var(--text-secondary); padding: 2rem;">No transaction history found.</td>
+                        </tr>
+                        {{ end }}
+                    </tbody>
+                </table>
+            </div>
+        </div>
+        {{ else }}
+        <div class="card">
+            <h2>Account Not Found</h2>
+            <p>The requested account ID could not be found.</p>
+        </div>
+        {{ end }}
+    </div>
+</body>
+</html>

@@ -1,0 +1,21 @@
+# Binaries
+*.exe
+*.exe~
+*.dll
+*.so
+*.dylib
+*.test
+*.out
+sopcos-explorer
+
+# Local configuration (Contains sensitive API Keys!)
+config.yaml
+
+# Go modules
+vendor/
+
+# OS and Editor files
+.DS_Store
+.idea/
+.vscode/
+*.swp

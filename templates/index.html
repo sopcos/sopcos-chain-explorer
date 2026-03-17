@@ -1,0 +1,64 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>SOPCOS EXPLORER</title>
+    <link rel="stylesheet" href="/assets/css/style.css">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;700&family=JetBrains+Mono&display=swap" rel="stylesheet">
+    <style>
+        .flash { animation: flash-animation 1s ease-out; }
+        @keyframes flash-animation { 0% { background-color: rgba(50, 255, 126, 0.2); } 100% { background-color: transparent; } }
+    </style>
+</head>
+<body>
+    <nav>
+        <div class="container" style="display: flex; justify-content: space-between; align-items: center;">
+            <div style="display: flex; align-items: center; gap: 2rem;">
+                <h1><a href="/" style="text-decoration: none; color: inherit;">SOPCOS <span class="accent">EXPLORER</span></a></h1>
+                <a href="/wallet" class="nav-link" style="color: var(--accent-color);">Wallet <span style="font-size: 0.7em; background: var(--accent-color); color: white; padding: 2px 4px; border-radius: 4px; margin-left: 4px; vertical-align: text-bottom;">NEW</span></a>
+            </div>
+            <div class="status">
+                <span class="status-indicator {{ if eq .NodeStatus "Online" }}online{{ else }}offline{{ end }}"></span>
+                Mainnet <span class="{{ if eq .NodeStatus "Online" }}text-success{{ else }}text-danger{{ end }}">{{ .NodeStatus }}</span>
+            </div>
+        </div>
+    </nav>
+
+    <div class="container">
+        <div class="stats-grid">
+            <div class="stat-card">
+                <h2>Latest Block Height</h2>
+                <p id="latest-height">Syncing...</p>
+            </div>
+            <div class="stat-card">
+                <h2>Network Name</h2>
+                <p>Sopcos-1</p>
+            </div>
+            <div class="stat-card">
+                <h2>System Status</h2>
+                <p><span id="network-status" class="badge">Healthy</span></p>
+            </div>
+        </div>
+
+        <div class="card">
+            <h2>Recent Blocks</h2>
+            <table>
+                <thead>
+                    <tr>
+                        <th>Height</th>
+                        <th>Hash</th>
+                        <th>Tx Count</th>
+                        <th>Timestamp</th>
+                    </tr>
+                </thead>
+                <tbody id="block-table-body">
+                </tbody>
+            </table>
+        </div>
+    </div>
+    <script src="/assets/js/explorer.js"></script>
+</body>
+</html>
